@@ -1,7 +1,10 @@
 [
   {
     "adapter_name": "agentrobustbench",
-    "adapter_builders": [],
+    "adapter_builders": [
+      "Xiaolin Zhou (xzhou226@asu.edu)",
+      "Xiyang Hu (xiyanghu@asu.edu)"
+    ],
     "original_benchmark": [
       {
         "split": "full",
