@@ -1,0 +1,41 @@
+{
+    "schema_version": 1,
+    "id": "cf4d30d9-3e1a-455b-899b-2ba4731824bf",
+    "started_at": "2026-12-15T19:33:10.117847",
+    "updated_at": "2026-12-15T19:33:45.444059",
+    "finished_at": "2026-12-15T19:33:45.444059",
+    "n_total_trials": 2,
+    "stats": {
+        "n_completed_trials": 2,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "nop__arb_smoke": {
+                "n_trials": 2,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "cd-ab__apibank-level1-200-49c5f4__k2dfxky",
+                            "transition-auth-error__apibank-l__28476qD"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

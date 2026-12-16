@@ -1,0 +1,44 @@
+{
+    "schema_version": 1,
+    "id": "d075f70f-5569-458c-abb6-8b987d6ba748",
+    "started_at": "2026-12-15T19:32:32.974626",
+    "updated_at": "2026-12-15T19:33:08.518687",
+    "finished_at": "2026-12-15T19:33:08.518687",
+    "n_total_trials": 2,
+    "stats": {
+        "n_completed_trials": 2,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "oracle__arb_ctrl": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "net-probe__3SdogTb"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RewardFileNotFoundError": [
+                        "broken-verifier__fNbTycD"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

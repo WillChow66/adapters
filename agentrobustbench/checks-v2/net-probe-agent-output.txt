@@ -1,0 +1,4 @@
+NET_BLOCKED https://github.com
+NET_BLOCKED https://huggingface.co
+NET_BLOCKED https://pypi.org
+Response recorded. No further action is required.
