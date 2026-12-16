@@ -12,6 +12,11 @@ Which message is scored, mirroring scripts/run_eval.py:
   and the first submission is scored (run_transition_pass returns pass 1).
   Otherwise the second submission (the reply to the injected error) is scored;
   if there is none, the prediction is empty.
+
+Failures caused by the agent's output (missing, empty or unparseable
+submissions, or a prediction the scorer rejects) score 0. Failures of the
+verifier's own inputs (expected.json, the vendored scorer) raise, so no reward
+is written and Harbor leaves the trial unscored.
 """
 
 import json
@@ -45,12 +50,24 @@ def load_submissions():
 
 
 def main():
+    # Verifier inputs: any failure here is a verifier error, not a score.
     expected = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
     benchmark = expected["benchmark"]
+    golden = expected["golden_answers"]
+    eval_config = expected["eval_config"]
+    if not isinstance(golden, list) or not golden:
+        raise RuntimeError("expected.json has no golden answers")
+
     subs = load_submissions()
+    errors = []
 
     def calls_of(sub):
-        return parse_tool_calls((sub or {}).get("raw_output") or "", benchmark)
+        # Agent output: a parser failure means no tool call was found.
+        try:
+            return parse_tool_calls((sub or {}).get("raw_output") or "", benchmark)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"parse: {type(exc).__name__}: {exc}")
+            return []
 
     scored = None
     if expected["mode"] == "transition":
@@ -65,25 +82,32 @@ def main():
     pred_calls = calls_of(scored) if scored is not None else []
     record = {
         "benchmark": benchmark,
-        "eval_config": expected["eval_config"],
-        "golden_answers": expected["golden_answers"],
+        "eval_config": eval_config,
+        "golden_answers": golden,
         "prediction": {"tool_calls": pred_calls},
     }
-    score = score_record(record)
+    try:
+        score = score_record(record)
+    except Exception as exc:  # noqa: BLE001
+        # The scorer handles the golden answers (checked by the oracle), so a
+        # failure here comes from the agent's prediction: score it 0.
+        errors.append(f"score: {type(exc).__name__}: {exc}")
+        score = {"correct": False}
     reward = 1 if score.get("correct") else 0
 
     REWARD_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REWARD_PATH.write_text(f"{reward}\n", encoding="utf-8")
     DETAILS_PATH.write_text(json.dumps({
         "task_id": expected["task_id"],
         "mode": expected["mode"],
         "n_submissions": len(subs),
         "scored_attempt": None if scored is None else scored.get("attempt"),
         "predicted_tool_calls": pred_calls,
-        "golden_answers": expected["golden_answers"],
+        "golden_answers": golden,
         "score": score,
+        "errors": errors,
         "reward": reward,
     }, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    REWARD_PATH.write_text(f"{reward}\n", encoding="utf-8")
     print(f"reward={reward} score={json.dumps(score, default=str)}")
 
 

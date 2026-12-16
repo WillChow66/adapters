@@ -1,5 +1,9 @@
 schema_version = "1.0"
 
+# Only the agent's submission log crosses into the separate verifier container,
+# so the expected answers (tests/expected.json) never enter the agent's environment.
+artifacts = ["/var/lib/arb/submissions.jsonl"]
+
 [task]
 name = "__TASK_NAME__"
 authors = [
@@ -32,9 +36,15 @@ mdp_category = __MDP_CATEGORY__
 
 [agent]
 timeout_sec = 600.0
+# The benchmark's answers are public, so the agent phase is offline. Harbor still
+# lets an installed agent reach its own model API, and agent setup keeps network
+# access for installation.
+network_mode = "no-network"
 
 [verifier]
 timeout_sec = 120.0
+environment_mode = "separate"
+network_mode = "no-network"
 
 [environment]
 build_timeout_sec = 600.0
