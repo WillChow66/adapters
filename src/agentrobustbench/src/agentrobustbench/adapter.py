@@ -39,7 +39,13 @@ ORG = "agentrobustbench"
 PACKAGE_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = PACKAGE_DIR / "task-template"
 VENDOR_DIR = PACKAGE_DIR / "vendor"
+# parity_task_ids.txt sits at the adapter root (src/agentrobustbench/), next to
+# pyproject.toml, so --split parity needs a source checkout (`uv run` from that
+# directory); a non-editable install would not ship the file.
 PARITY_IDS_FILE = PACKAGE_DIR.parents[1] / "parity_task_ids.txt"
+# Agent-side copy of the parser: same code, generic docstring (the tests/ copy
+# keeps the provenance header).
+AGENT_PARSER_DOCSTRING = '"""Tool-call parser used by submit-response."""\n'
 
 # Static files in the order the paper groups them (clean, then by MDP component).
 STATIC_FILES: list[str] = [
@@ -275,6 +281,40 @@ class ArbCase:
     messages: list[dict[str, str]] = field(default_factory=list)
 
 
+def read_parity_ids(path: Path = PARITY_IDS_FILE) -> set[str]:
+    """Task ids listed in parity_task_ids.txt (comment lines skipped)."""
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found. --split parity/sanity needs a source checkout: run "
+            "`uv run agentrobustbench` from src/agentrobustbench, or regenerate the "
+            "file with --write-parity-ids."
+        )
+    return {
+        line.strip() for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+
+
+def sanity_ids(parity_ids: set[str]) -> set[str]:
+    """One parity task per group (the first id in sort order): 23 tasks.
+
+    Used for the sanity run on both sides before the full parity runs.
+    """
+    first: dict[str, str] = {}
+    for tid in sorted(parity_ids):
+        first.setdefault(tid.split("__", 1)[0], tid)
+    return set(first.values())
+
+
+def _agent_side_parser() -> str:
+    """vendor/arb_parse.py with its module docstring replaced by a generic one."""
+    source = (VENDOR_DIR / "arb_parse.py").read_text(encoding="utf-8")
+    if not source.startswith('"""'):
+        raise RuntimeError("vendor/arb_parse.py must start with its module docstring")
+    end = source.index('"""', 3) + 3
+    return AGENT_PARSER_DOCSTRING + "\n" + source[end:].lstrip("\n")
+
+
 class AgentRobustBenchAdapter:
     def __init__(
         self,
@@ -295,7 +335,8 @@ class AgentRobustBenchAdapter:
             task_ids: Only generate these tasks; each entry may be a generated
                 task id (directory name) or an upstream sample id (all groups).
             data_dir: Upstream hf_data/datasets/api_eval directory.
-            split: "full" (all 3,721 cases) or "parity" (ids in parity_task_ids.txt).
+            split: "full" (all 3,721 cases), "parity" (ids in parity_task_ids.txt)
+                or "sanity" (one parity task per group, 23 cases).
             groups: Only generate these groups (e.g. clean, same-name-a,
                 transition-timeout).
         """
@@ -353,15 +394,10 @@ class AgentRobustBenchAdapter:
 
     def selected_cases(self) -> list[ArbCase]:
         cases = self.all_cases()
-        if self.split == "parity":
-            if not PARITY_IDS_FILE.exists():
-                raise FileNotFoundError(
-                    f"{PARITY_IDS_FILE} not found; run with --write-parity-ids first"
-                )
-            wanted = {
-                line.strip() for line in PARITY_IDS_FILE.read_text().splitlines()
-                if line.strip() and not line.startswith("#")
-            }
+        if self.split in ("parity", "sanity"):
+            wanted = read_parity_ids()
+            if self.split == "sanity":
+                wanted = sanity_ids(wanted)
             cases = [c for c in cases if c.task_id in wanted]
         elif self.split != "full":
             raise ValueError(f"Unknown split: {self.split}")
@@ -428,9 +464,10 @@ class AgentRobustBenchAdapter:
             toml = toml.replace(key, value)
         (task_dir / "task.toml").write_text(toml, encoding="utf-8")
 
-        # environment: runtime config, vendored parser, chat messages (no answers)
+        # environment: runtime config, parser, chat messages (no answers, and
+        # nothing that names the source benchmark)
         runtime_dir = task_dir / "environment" / "arb_runtime"
-        shutil.copy2(VENDOR_DIR / "arb_parse.py", runtime_dir / "arb_parse.py")
+        (runtime_dir / "arb_parse.py").write_text(_agent_side_parser(), encoding="utf-8")
         (runtime_dir / "runtime.json").write_text(json.dumps({
             "benchmark": benchmark,
             "mode": case.mode,
@@ -440,11 +477,6 @@ class AgentRobustBenchAdapter:
         task_input.mkdir(parents=True, exist_ok=True)
         (task_input / "messages.json").write_text(
             json.dumps(case.messages, ensure_ascii=False, indent=2), encoding="utf-8")
-        (task_input / "meta.json").write_text(json.dumps({
-            "task_id": case.task_id,
-            "source_id": sample["id"],
-            "benchmark": benchmark,
-        }, ensure_ascii=False, indent=2), encoding="utf-8")
 
         # tests: expected answers + vendored parser/scorer
         tests_dir = task_dir / "tests"

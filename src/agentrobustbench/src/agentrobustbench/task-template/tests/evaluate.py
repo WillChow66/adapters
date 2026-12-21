@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Verifier for AgentRobustBench Harbor tasks.
 
-Picks the assistant message the original runner would score, re-parses it
-with the vendored upstream parser (the logged tool calls are not trusted),
+Picks the assistant message the original runner would score, parses its raw
+text with the vendored upstream parser (the log holds only the raw message),
 scores it with the vendored upstream scorer, and writes reward 1/0
-(correct / incorrect, i.e. the accuracy used in the paper's Table 2).
+(correct / incorrect). The mean reward over tasks is upstream
+eval_results.py's overall accuracy, not the paper's Table 2 metrics.
 
 Which message is scored, mirroring scripts/run_eval.py:
 * single (clean, observation, action, reward): the first submission.

@@ -1,6 +1,6 @@
 """Tool-call parser vendored verbatim from AgentRobustBench.
 
-Source: https://github.com/WillChow66/AgentRobustBench/blob/111fd3db40491e0d7d8a5ec432b7ac1c6c64b2f1/scripts/run_eval.py
+Source: https://github.com/WillChow66/AgentRobustBench/blob/306a8e1cf4af0311a6fee892cf69711402240e9e/scripts/run_eval.py
 Lines 350-1063 (section "Per-benchmark tool-call parser"), copied without
 modification so the Harbor adapter parses model output exactly like the
 original runner. Do not edit by hand; re-vendor from upstream instead.

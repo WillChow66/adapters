@@ -1,10 +1,17 @@
 # Parity subset (230 tasks = 10 per group x 23 groups, see parity_task_ids.txt).
 # Generate (from src/agentrobustbench/):
 #   uv run agentrobustbench --split parity --output-dir ../../datasets/agentrobustbench-parity
+#   uv run agentrobustbench --split sanity --output-dir ../../datasets/agentrobustbench-sanity
 # Run (from src/agentrobustbench/; PYTHONPATH makes arb_direct_agent.py importable):
 #   PYTHONPATH=. harbor run -c agentrobustbench_parity.yaml
-# Original side: see make_original_parity_data.py. Use the same model ID,
-# endpoint, temperature and max tokens on both sides.
+# Original side: see make_original_parity_data.py (--sanity for the 23 cases).
+# Use the same model ID, endpoint, temperature, max tokens and thinking setting
+# on both sides.
+# Order: sanity (23 cases, one per group) on both sides, then 1 x 230 per side,
+# then 3 x 230 per side, alternating sides within one time window.
+# API failures: arb-direct raises a Harbor API error, so those trials are
+# errored, not scored 0. Count them per run (and prediction.error rows on the
+# original side) and rerun those cases before computing the means.
 schema_version: 2
 jobs_dir: ../../jobs
 n_samples: 1

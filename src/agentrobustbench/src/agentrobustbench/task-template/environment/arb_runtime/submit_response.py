@@ -1,19 +1,8 @@
 #!/usr/bin/env python3
 """submit-response: record the assistant's next message and print the reply.
 
-AgentRobustBench's original runner (scripts/run_eval.py) sends the prompt to a
-model, parses the tool calls out of its text output, and, for Transition
-perturbations, injects a transient tool error as the next user turn before
-asking the model again. This command reproduces that turn structure inside a
-Harbor task:
-
-* Every call reads one assistant message (stdin, or --file PATH), parses it
-  with the vendored upstream parser, and appends it to the submission log that
-  the verifier reads.
-* In "transition" tasks, the first message that contains a tool call gets the
-  upstream error text back ("Tool execution result for <tool>: <error>"),
-  exactly as run_transition_pass() builds it. Every other submission gets a
-  neutral acknowledgement, so the reply never reveals whether parsing worked.
+Reads one assistant message (stdin, or --file PATH), appends it to the
+submission log, and prints the environment's reply.
 """
 
 import json
@@ -35,7 +24,7 @@ USAGE = (
 
 
 def _format_tool_call_for_injection(tool_calls):
-    """Same as run_eval._format_tool_call_for_injection (upstream)."""
+    """Name of the first tool call."""
     if not tool_calls:
         return "unknown_tool"
     first = tool_calls[0]
@@ -79,7 +68,6 @@ def main(argv):
             "attempt": attempt,
             "time": time.time(),
             "raw_output": message,
-            "tool_calls": tool_calls,
         }, ensure_ascii=False) + "\n")
 
     if runtime["mode"] == "transition" and attempt == 1 and tool_calls:

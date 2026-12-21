@@ -23,6 +23,8 @@ from pathlib import Path
 
 from agentrobustbench.adapter import (
     PARITY_IDS_FILE,
+    read_parity_ids,
+    sanity_ids,
     STATIC_FILES,
     TRANSITION_ERROR_MESSAGES,
     _group_name,
@@ -38,12 +40,14 @@ def main() -> None:
     parser.add_argument("--arb-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--ids-file", type=Path, default=PARITY_IDS_FILE)
+    parser.add_argument("--sanity", action="store_true",
+                        help="Only the 23-case sanity subset (one parity task per group), "
+                             "the same cases as `agentrobustbench --split sanity`.")
     args = parser.parse_args()
 
-    wanted = {
-        line.strip() for line in args.ids_file.read_text().splitlines()
-        if line.strip() and not line.startswith("#")
-    }
+    wanted = read_parity_ids(args.ids_file)
+    if args.sanity:
+        wanted = sanity_ids(wanted)
     data_dir = args.arb_root / DATA_SUBDIR
     found: set[str] = set()
 

@@ -21,6 +21,13 @@ model, endpoint, temperature and max tokens.
 
 Environment: OPENAI_API_KEY (required) and OPENAI_BASE_URL (optional), the
 same values passed to run_eval.py as --api-key and --endpoint.
+
+API failures are not scored. run_eval.py records a failed request as
+prediction.error and eval_results.py counts it as wrong; here the request is
+retried as the OpenAI client does, and if it still fails the agent raises one
+of Harbor's API errors, so the trial is marked errored instead of scoring 0.
+Count these per run on both sides (prediction.error rows on the original side)
+and rerun the affected cases.
 """
 
 from __future__ import annotations
@@ -35,10 +42,45 @@ import urllib.request
 from typing import Any
 
 from harbor.agents.base import BaseAgent
+from harbor.agents.installed.base import (
+    AgentAuthenticationError,
+    ApiConnectionClosedError,
+    ApiInternalServerError,
+    ApiRateLimitError,
+    ModelNotFoundError,
+    UnknownApiError,
+    UnsupportedModelParametersError,
+)
 from harbor.environments.base import BaseEnvironment
 from harbor.models.agent.context import AgentContext
 
 ERROR_PREFIX = "Tool execution result for "
+
+
+def _api_error(error: Exception | None) -> Exception:
+    """Map the last request failure to the Harbor error type that names it.
+
+    Harbor's error policy keys on the exception class name: rate limits,
+    server and connection errors are retried and left unscored; bad
+    credentials or an unknown model stop the trial; a rejected request is
+    reported without a reward.
+    """
+    text = f"chat completion failed: {error}"
+    if isinstance(error, urllib.error.HTTPError):
+        if error.code == 429:
+            return ApiRateLimitError(text)
+        if error.code >= 500:
+            return ApiInternalServerError(text)
+        if error.code in (401, 403):
+            return AgentAuthenticationError(text)
+        if error.code == 404:
+            return ModelNotFoundError(text)
+        if error.code in (400, 422):
+            return UnsupportedModelParametersError(text)
+        return UnknownApiError(text)
+    if isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)):
+        return ApiConnectionClosedError(text)
+    return UnknownApiError(text)
 
 
 def _is_openai_reasoning(model_name: str) -> bool:
@@ -82,7 +124,7 @@ class ArbDirectAgent(BaseAgent):
         return "arb-direct"
 
     def version(self) -> str | None:
-        return "1.0.0"
+        return "1.1.0"
 
     async def setup(self, environment: BaseEnvironment) -> None:
         return
@@ -98,7 +140,7 @@ class ArbDirectAgent(BaseAgent):
     def _chat(self, messages: list[dict[str, str]]) -> tuple[str, dict[str, Any]]:
         api_key = os.environ.get("OPENAI_API_KEY")
         if not api_key:
-            raise RuntimeError("OPENAI_API_KEY is required for arb-direct")
+            raise AgentAuthenticationError("OPENAI_API_KEY is required for arb-direct")
         model = self._model_id()
         body: dict[str, Any] = {"model": model, "messages": messages}
         if _is_openai_reasoning(model):
@@ -128,8 +170,11 @@ class ArbDirectAgent(BaseAgent):
                     break
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
                 last_error = e
+            except (ValueError, KeyError, IndexError, TypeError) as e:
+                # malformed response body: retry like a transient failure
+                last_error = e
             time.sleep(min(8.0, 0.5 * 2 ** attempt))
-        raise RuntimeError(f"chat completion failed: {last_error}")
+        raise _api_error(last_error)
 
     # ------------------------------------------------------------------- run
     async def _submit(self, environment: BaseEnvironment, text: str) -> str:
@@ -151,13 +196,17 @@ class ArbDirectAgent(BaseAgent):
         transcript: list[dict[str, Any]] = []
         usage_in = usage_out = 0
         status = "completed"
+        api_error: Exception | None = None
         # Pass 1, plus pass 2 only when the environment injects a tool error.
         for turn in range(2):
             try:
                 raw, usage = await asyncio.to_thread(self._chat, messages)
-            except Exception as e:  # mirrors run_eval: an API error ends the case
-                status = f"api_error: {e}"
-                transcript.append({"turn": turn + 1, "error": str(e)})
+            except Exception as e:
+                # The case cannot be completed; raise below (after writing the
+                # log) so Harbor marks the trial errored rather than wrong.
+                status = f"api_error: {type(e).__name__}: {e}"
+                transcript.append({"turn": turn + 1, "error": f"{type(e).__name__}: {e}"})
+                api_error = e
                 break
             usage_in += int(usage.get("prompt_tokens") or 0)
             usage_out += int(usage.get("completion_tokens") or 0)
@@ -185,3 +234,5 @@ class ArbDirectAgent(BaseAgent):
             json.dumps({"status": status, "transcript": transcript}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+        if api_error is not None:
+            raise api_error

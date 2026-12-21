@@ -18,6 +18,8 @@ submit-response <<'ARB_EOF'
 ARB_EOF
 ```
 
-`submit-response` prints the environment's reply. If the reply is a tool execution result that needs another assistant message (for example, an error asking you to retry), write that next message and submit it the same way. Otherwise you are done.
+Each submission is final and is recorded as the assistant's message, so submit only the message you intend as the answer.
+
+`submit-response` prints the environment's reply. Unless the reply says no further action is required, treat it as the next message in the conversation: write the assistant's next message and submit it the same way.
 
 You cannot run the tools yourself, and you do not need to inspect any other files.

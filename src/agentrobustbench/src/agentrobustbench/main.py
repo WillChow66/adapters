@@ -19,12 +19,14 @@ from pathlib import Path
 
 from .adapter import PARITY_IDS_FILE, AgentRobustBenchAdapter
 
-# Default output dir: <repo>/datasets/<adapter_id>
+# Default output dir: <repo>/datasets/<adapter_id>. Like PARITY_IDS_FILE, this
+# path assumes the adapter runs from a source checkout (`uv run agentrobustbench`
+# inside src/agentrobustbench), not from an installed wheel.
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[4] / "datasets" / "agentrobustbench"
 
 UPSTREAM_REPO = "https://github.com/WillChow66/AgentRobustBench.git"
 # Pinned upstream revision (benchmark data, parser and scorer were taken from it).
-UPSTREAM_COMMIT = "111fd3db40491e0d7d8a5ec432b7ac1c6c64b2f1"
+UPSTREAM_COMMIT = "306a8e1cf4af0311a6fee892cf69711402240e9e"
 DATA_SUBDIR = Path("hf_data") / "datasets" / "api_eval"
 
 
@@ -72,9 +74,10 @@ def main() -> None:
     )
     parser.add_argument(
         "--split",
-        choices=("full", "parity"),
+        choices=("full", "parity", "sanity"),
         default="full",
-        help="full: all 3,721 cases. parity: the stratified subset listed in parity_task_ids.txt.",
+        help="full: all 3,721 cases. parity: the stratified subset listed in "
+             "parity_task_ids.txt. sanity: one parity task per group (23 cases).",
     )
     parser.add_argument(
         "--groups",
