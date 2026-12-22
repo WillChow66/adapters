@@ -1,6 +1,6 @@
 """Deterministic scorer vendored verbatim from AgentRobustBench.
 
-Source: https://github.com/WillChow66/AgentRobustBench/blob/306a8e1cf4af0311a6fee892cf69711402240e9e/leaderboard/scoring/eval_results.py
+Source: https://github.com/WillChow66/AgentRobustBench/blob/bf148ac6b6276c6c351b4aba57e29b0be6565b77/leaderboard/scoring/eval_results.py
 Lines 36-310 (exact_match, rule_based, name-only relevance, score_record),
 copied without modification. Do not edit by hand; re-vendor from upstream.
 """

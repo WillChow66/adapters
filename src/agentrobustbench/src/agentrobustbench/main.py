@@ -26,7 +26,7 @@ DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[4] / "datasets" / "agentro
 
 UPSTREAM_REPO = "https://github.com/WillChow66/AgentRobustBench.git"
 # Pinned upstream revision (benchmark data, parser and scorer were taken from it).
-UPSTREAM_COMMIT = "306a8e1cf4af0311a6fee892cf69711402240e9e"
+UPSTREAM_COMMIT = "bf148ac6b6276c6c351b4aba57e29b0be6565b77"
 DATA_SUBDIR = Path("hf_data") / "datasets" / "api_eval"
 
 

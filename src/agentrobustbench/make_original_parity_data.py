@@ -9,6 +9,8 @@ tasks listed in parity_task_ids.txt, so both sides run on the same cases:
 
 Lines are copied byte-for-byte from upstream. It prints the run_eval.py
 commands for one run; repeat them with a different --output-dir per run.
+--extra-body is passed through to those commands (see
+agentrobustbench_parity.yaml for the parity settings).
 
 usage (from src/agentrobustbench/):
     uv run python make_original_parity_data.py \
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 from pathlib import Path
 
 from agentrobustbench.adapter import (
@@ -43,6 +46,9 @@ def main() -> None:
     parser.add_argument("--sanity", action="store_true",
                         help="Only the 23-case sanity subset (one parity task per group), "
                              "the same cases as `agentrobustbench --split sanity`.")
+    parser.add_argument("--extra-body", default=None,
+                        help="JSON object for run_eval.py --extra-body in the printed "
+                             "commands, e.g. '{\"thinking\": {\"type\": \"disabled\"}}'.")
     args = parser.parse_args()
 
     wanted = read_parity_ids(args.ids_file)
@@ -72,9 +78,14 @@ def main() -> None:
         if kept:
             (static_dir / f"{stem}.jsonl").write_text("\n".join(kept) + "\n", encoding="utf-8")
 
+    extra = ""
+    if args.extra_body is not None:
+        if not isinstance(json.loads(args.extra_body), dict):
+            raise SystemExit("--extra-body must be a JSON object")
+        extra = f" --extra-body {shlex.quote(args.extra_body)}"
     commands = [
         "python scripts/run_eval.py --model-name $MODEL --endpoint $OPENAI_BASE_URL "
-        f"--api-key $OPENAI_API_KEY --data-dir {static_dir} --output-dir $RUN_DIR"
+        f"--api-key $OPENAI_API_KEY --data-dir {static_dir} --output-dir $RUN_DIR{extra}"
     ]
     for ttype in TRANSITION_ERROR_MESSAGES:
         group = f"transition-{ttype.replace('_', '-')}"
@@ -89,7 +100,7 @@ def main() -> None:
         commands.append(
             "python scripts/run_eval.py --model-name $MODEL --endpoint $OPENAI_BASE_URL "
             f"--api-key $OPENAI_API_KEY --data-dir {tdir} --mode transition "
-            f"--transition-type {ttype} --output-dir $RUN_DIR"
+            f"--transition-type {ttype} --output-dir $RUN_DIR{extra}"
         )
 
     missing = wanted - found

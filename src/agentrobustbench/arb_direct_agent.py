@@ -13,7 +13,8 @@ asks again. This agent does the same inside a Harbor task:
    error as run_transition_pass() does, call the model again and submit.
 
 Use it for parity: the original side runs scripts/run_eval.py with the same
-model, endpoint, temperature and max tokens.
+model, endpoint, temperature, max tokens and extra request fields
+(run_eval.py --extra-body JSON <-> extra_body here).
 
     harbor run -p datasets/agentrobustbench-parity \
         --agent-import-path arb_direct_agent:ArbDirectAgent \
@@ -101,6 +102,7 @@ class ArbDirectAgent(BaseAgent):
         temperature: float = 0.001,
         max_tokens: int = 1024,
         enable_thinking: bool | None = None,
+        extra_body: dict[str, Any] | str | None = None,
         api_base: str | None = None,
         api_model: str | None = None,
         request_timeout_sec: int = 600,
@@ -111,6 +113,13 @@ class ArbDirectAgent(BaseAgent):
         self._temperature = float(temperature)
         self._max_tokens = int(max_tokens)
         self._enable_thinking = enable_thinking
+        # Merged into the request body after chat_template_kwargs, as the
+        # OpenAI client does with run_eval.py's --extra-body.
+        if isinstance(extra_body, str):
+            extra_body = json.loads(extra_body)
+        if extra_body is not None and not isinstance(extra_body, dict):
+            raise ValueError("extra_body must be a JSON object")
+        self._extra_body = dict(extra_body or {})
         self._api_base = (
             api_base or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1"
         ).rstrip("/")
@@ -124,7 +133,7 @@ class ArbDirectAgent(BaseAgent):
         return "arb-direct"
 
     def version(self) -> str | None:
-        return "1.1.0"
+        return "1.2.0"
 
     async def setup(self, environment: BaseEnvironment) -> None:
         return
@@ -150,6 +159,7 @@ class ArbDirectAgent(BaseAgent):
             body["max_tokens"] = self._max_tokens
         if self._enable_thinking is not None:
             body["chat_template_kwargs"] = {"enable_thinking": self._enable_thinking}
+        body.update(self._extra_body)
 
         request = urllib.request.Request(
             f"{self._api_base}/chat/completions",
@@ -229,6 +239,7 @@ class ArbDirectAgent(BaseAgent):
             "api_base": self._api_base,
             "temperature": self._temperature,
             "max_tokens": self._max_tokens,
+            "extra_body": self._extra_body,
         }
         (self.logs_dir / "arb-direct-agent.json").write_text(
             json.dumps({"status": status, "transcript": transcript}, ensure_ascii=False, indent=2),
