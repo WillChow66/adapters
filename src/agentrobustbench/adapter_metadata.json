@@ -30,8 +30,8 @@
           "arb-direct@1.2.0+deepseek-v4.1-flash"
         ],
         "parity_unmatching_agents": [],
-        "parity_costs": "$1",
-        "notes": "Parity on a stratified 230-task subset (10 tasks from each of the 23 groups, seed 42), generated with --split parity; 3 runs per side with deepseek-v4.1-flash, thinking off, on the parity API key. The 6 parity runs plus 2 sanity runs per side used about 1.8M input and 0.23M output tokens in total (under $1 at DeepSeek's list prices)."
+        "parity_costs": "$6",
+        "notes": "Parity on a stratified 230-task subset (10 tasks from each of the 23 groups, seed 42), generated with --split parity; 3 runs per side with deepseek-v4.1-flash, thinking off, on the parity API key. The 6 parity runs plus 2 sanity runs per side used about 1.8M input and 0.23M output tokens in total (under $1 at DeepSeek's list prices). Standard-agent check on the same subset: codex@0.180.0 with gpt-5.4-mini, one Harbor run (no original-side equivalent), accuracy 0.4391; it and the sanity and earlier runs made while fixing the task instruction cost about $4.4 (Harbor's cost estimate)."
       }
     ]
   }
