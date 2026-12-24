@@ -26,10 +26,12 @@
         "added_agents": [
           "arb-direct@1.2.0"
         ],
-        "parity_matching_agents": [],
-        "parity_unmatching_agents": null,
-        "parity_costs": "$5",
-        "notes": "Parity on a stratified 230-task subset (10 tasks from each of the 23 groups, seed 42), generated with --split parity."
+        "parity_matching_agents": [
+          "arb-direct@1.2.0+deepseek-v4.1-flash"
+        ],
+        "parity_unmatching_agents": [],
+        "parity_costs": "$1",
+        "notes": "Parity on a stratified 230-task subset (10 tasks from each of the 23 groups, seed 42), generated with --split parity; 3 runs per side with deepseek-v4.1-flash, thinking off, on the parity API key. The 6 parity runs plus 2 sanity runs per side used about 1.8M input and 0.23M output tokens in total (under $1 at DeepSeek's list prices)."
       }
     ]
   }
