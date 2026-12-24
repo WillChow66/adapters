@@ -2,7 +2,17 @@
 
 Oracle results for the AgentRobustBench adapter, [harbor-index/adapters#86](https://github.com/harbor-index/adapters/pull/86).
 
-## Current version (`f4a91f8`)
+## Current version (adapter `a75b3b2` and later; upstream `306a8e1`)
+
+| Run | Tasks | Reward 1.0 | Exceptions | Command |
+|---|---|---|---|---|
+| [`oracle-full-v3/`](oracle-full-v3) | 3,721 | 3,721 | 0 | `harbor run -p datasets/agentrobustbench -a oracle -n 8 --jobs-dir jobs --job-name oracle-full-v3` |
+
+Harbor 0.28.0, local Docker, 2026-12-21, 5h 36m 5s, retries off. The tasks were generated from upstream AgentRobustBench `306a8e1`, which drops the trailing RoTBench reference assistant turn. Tasks generated from the current pin (`bf148ac`) differ from these only in the source-commit lines of the vendored files' headers. All 1,194 transition trials were scored on the second submission. `oracle-full-v3.png` is the run's terminal summary, rendered from its log; the command line at the top is taken from `config.json`.
+
+`checks-v3/nop-parity.result.json`: `nop` on the 230 parity tasks (`harbor run -p datasets/agentrobustbench-parity -a nop -n 8 --jobs-dir jobs --job-name nop-parity-v3`, 2026-12-21): reward 0 on all 230, 0 exceptions.
+
+## Previous version (`f4a91f8`)
 
 | Run | Tasks | Reward 1.0 | Exceptions | Command |
 |---|---|---|---|---|
